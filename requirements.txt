@@ -1,0 +1,16 @@
+
+numpy
+pandas
+scipy
+matplotlib
+seaborn
+plotly
+jupyter
+ipykernel
+pytest
+pytest-cov
+QuantLib
+fastapi
+uvicorn[standard]
+pydantic
+python-multipart
