@@ -1,4 +1,10 @@
 
+import pandas as pd
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
 from backend.monte_carlo import simulate_gbm_paths
 
 from backend.asian_option import price_asian_option
@@ -19,6 +25,64 @@ from backend.heston_model import (
     simulate_heston_paths,
     price_heston_option
 )
+
+
+# Create the FastAPI application.
+app = FastAPI(
+    title="Skew Sculptor Studio API",
+    description="Exotic derivatives pricing and volatility analysis",
+    version="1.0.0"
+)
+
+
+# Allow the React frontend to communicate with this API.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# Structure of the incoming option data.
+class SurfaceRequest(BaseModel):
+    spot_price: float
+    options_data: list[dict[str, float]]
+
+
+# Check whether the backend is running.
+@app.get("/api/health")
+def health_check():
+    return {
+        "status": "running",
+        "application": "Skew Sculptor Studio"
+    }
+
+
+# Calculate and return the implied volatility surface.
+@app.post("/api/volatility-surface")
+def get_volatility_surface(request: SurfaceRequest):
+
+    try:
+        options_data = pd.DataFrame(request.options_data)
+
+        surface = build_volatility_surface(
+            options_data,
+            request.spot_price
+        )
+
+        return {
+            "moneyness": surface.index.tolist(),
+            "maturities": surface.columns.tolist(),
+            "volatility": surface.values.tolist()
+        }
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
 
 
 def run_pricing_demo():

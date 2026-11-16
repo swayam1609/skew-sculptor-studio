@@ -1,0 +1,121 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #0b1020;
+    color: #e5e7eb;
+}
+
+.app {
+    min-height: 100vh;
+}
+
+.header {
+    padding: 28px 40px;
+    background: #111827;
+    border-bottom: 1px solid #263247;
+}
+
+.header h1 {
+    font-size: 28px;
+    margin-bottom: 8px;
+    color: #f8fafc;
+}
+
+.header p {
+    color: #94a3b8;
+    font-size: 14px;
+}
+
+.main-content {
+    padding: 40px;
+}
+
+.welcome-section {
+    padding: 28px;
+    background: #151e30;
+    border: 1px solid #263247;
+    border-radius: 12px;
+}
+
+.welcome-section h2 {
+    font-size: 22px;
+    margin-bottom: 12px;
+}
+
+.welcome-section p {
+    color: #94a3b8;
+    line-height: 1.6;
+}
+
+/* Volatility dashboard sections */
+
+.surface-viewer,
+.smile-chart {
+    margin-top: 28px;
+    padding: 28px;
+    background: #151e30;
+    border: 1px solid #263247;
+    border-radius: 12px;
+}
+
+.section-heading h2 {
+    font-size: 21px;
+    color: #f8fafc;
+    margin-bottom: 10px;
+}
+
+.section-heading p {
+    color: #94a3b8;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.surface-placeholder,
+.chart-placeholder {
+    margin-top: 24px;
+    min-height: 220px;
+    background: #0b1020;
+    border: 1px dashed #3b4b65;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-align: center;
+    padding: 20px;
+}
+
+.surface-placeholder p,
+.chart-placeholder p {
+    color: #e2e8f0;
+    font-size: 15px;
+}
+
+.surface-placeholder span,
+.chart-placeholder span {
+    color: #64748b;
+    font-size: 12px;
+}
+
+@media (max-width: 768px) {
+    .header {
+        padding: 24px;
+    }
+
+    .main-content {
+        padding: 20px;
+    }
+
+    .welcome-section,
+    .surface-viewer,
+    .smile-chart {
+        padding: 20px;
+    }
+}
