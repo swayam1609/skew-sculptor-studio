@@ -51,6 +51,32 @@ class SurfaceRequest(BaseModel):
     options_data: list[dict[str, float]]
 
 
+# Structure of the calibration request.
+class CalibrationRequest(BaseModel):
+    option_type: str
+    spot_price: float
+    strike_price: float
+    market_price: float
+    maturity: float
+    interest_rate: float
+
+
+# Structure of the implied distribution request.
+class DistributionRequest(BaseModel):
+    options_data: list[dict[str, float]]
+    risk_free_rate: float
+    maturity: float
+    n_points: int = 100
+
+
+# Structure of the local volatility request.
+class LocalVolatilityRequest(BaseModel):
+    spot_price: float
+    risk_free_rate: float
+    dividend_yield: float = 0.0
+    options_data: list[dict[str, float]]
+
+
 # Check whether the backend is running.
 @app.get("/api/health")
 def health_check():
@@ -64,6 +90,12 @@ def health_check():
 @app.post("/api/volatility-surface")
 def get_volatility_surface(request: SurfaceRequest):
 
+    if request.spot_price <= 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Spot price must be positive."
+        )
+
     try:
         options_data = pd.DataFrame(request.options_data)
 
@@ -76,6 +108,126 @@ def get_volatility_surface(request: SurfaceRequest):
             "moneyness": surface.index.tolist(),
             "maturities": surface.columns.tolist(),
             "volatility": surface.values.tolist()
+        }
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+
+# Calibrate volatility using the selected option model.
+@app.post("/api/calibrate")
+def get_calibrated_volatility(request: CalibrationRequest):
+
+    if request.option_type not in ["asian", "lookback", "barrier"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported option model."
+        )
+
+    try:
+        result = calibrate_volatility(
+            market_price=request.market_price,
+            initial_price=request.spot_price,
+            strike=request.strike_price,
+            risk_free_rate=request.interest_rate,
+            time_to_maturity=request.maturity,
+            option_model=request.option_type,
+            option_type="call",
+            barrier=90 if request.option_type == "barrier" else None,
+            barrier_type="down-and-out"
+        )
+
+        return {
+            "market_price": result["Market Price"],
+            "calibrated_volatility": result["Calibrated Volatility"],
+            "model_price": result["Model Price"]
+        }
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+
+# Extract the risk-neutral implied distribution.
+@app.post("/api/implied-distribution")
+def get_implied_distribution(request: DistributionRequest):
+
+    try:
+        options_data = pd.DataFrame(request.options_data)
+
+        distribution = extract_implied_distribution(
+            options_data=options_data,
+            risk_free_rate=request.risk_free_rate,
+            time_to_maturity=request.maturity,
+            n_points=request.n_points
+        )
+
+        return {
+            "strike": distribution["strike"].tolist(),
+            "call_price": distribution["call_price"].tolist(),
+            "probability_density": distribution["probability_density"].tolist()
+        }
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+
+# Calculate local volatility using the Dupire formula.
+@app.post("/api/local-volatility")
+def get_local_volatility(request: LocalVolatilityRequest):
+
+    if request.spot_price <= 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Spot price must be positive."
+        )
+
+    try:
+        options_data = pd.DataFrame(request.options_data)
+
+        required_columns = {
+            "strike",
+            "maturity",
+            "implied_volatility"
+        }
+
+        if not required_columns.issubset(options_data.columns):
+            raise ValueError(
+                "Data must contain strike, maturity, and implied_volatility."
+            )
+
+        # Build the implied volatility surface.
+        volatility_surface = build_volatility_surface(
+            options_data,
+            request.spot_price
+        )
+
+        # Calculate local volatility.
+        local_volatility = calculate_local_volatility(
+            volatility_surface=volatility_surface,
+            spot_price=request.spot_price,
+            risk_free_rate=request.risk_free_rate,
+            dividend_yield=request.dividend_yield
+        )
+
+        # Replace missing values with None for valid JSON output.
+        clean_volatility = local_volatility.astype(object).where(
+            pd.notna(local_volatility),
+            None
+        )
+
+        return {
+            "moneyness": local_volatility.index.tolist(),
+            "maturities": local_volatility.columns.tolist(),
+            "local_volatility": clean_volatility.values.tolist()
         }
 
     except ValueError as error:
