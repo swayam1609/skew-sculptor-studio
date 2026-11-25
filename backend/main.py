@@ -6,24 +6,32 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from backend.monte_carlo import simulate_gbm_paths
-
 from backend.asian_option import price_asian_option
 from backend.lookback_option import price_lookback_option
 from backend.barrier_option import price_barrier_option
-
 from backend.finite_difference import price_barrier_option_fd
-
 from backend.greeks import calculate_greeks
 from backend.calibration import calibrate_volatility
-
 from backend.volatility_surface import build_volatility_surface
 from backend.implied_distribution import extract_implied_distribution
 from backend.local_volatility import calculate_local_volatility
-
 from backend.sabr_model import calculate_sabr_volatility
 from backend.heston_model import (
     simulate_heston_paths,
     price_heston_option
+)
+
+# New skew analysis modules.
+from backend.skew_metrics import calculate_skew_metrics
+from backend.smile_dynamics import calculate_smile_dynamics
+from backend.skew_strategy import (
+    generate_skew_signals,
+    backtest_skew_strategy,
+    calculate_strategy_performance
+)
+from backend.regime_classifier import (
+    classify_market_regimes,
+    summarize_regimes
 )
 
 
@@ -45,13 +53,25 @@ app.add_middleware(
 )
 
 
-# Structure of the incoming option data.
+# Convert DataFrame output into JSON-safe records.
+def dataframe_to_records(data):
+    clean_data = data.astype(object).where(
+        pd.notna(data),
+        None
+    )
+
+    return clean_data.to_dict(orient="records")
+
+
+# -----------------------------
+# Existing request models
+# -----------------------------
+
 class SurfaceRequest(BaseModel):
     spot_price: float
     options_data: list[dict[str, float]]
 
 
-# Structure of the calibration request.
 class CalibrationRequest(BaseModel):
     option_type: str
     spot_price: float
@@ -61,7 +81,6 @@ class CalibrationRequest(BaseModel):
     interest_rate: float
 
 
-# Structure of the implied distribution request.
 class DistributionRequest(BaseModel):
     options_data: list[dict[str, float]]
     risk_free_rate: float
@@ -69,7 +88,6 @@ class DistributionRequest(BaseModel):
     n_points: int = 100
 
 
-# Structure of the local volatility request.
 class LocalVolatilityRequest(BaseModel):
     spot_price: float
     risk_free_rate: float
@@ -77,7 +95,45 @@ class LocalVolatilityRequest(BaseModel):
     options_data: list[dict[str, float]]
 
 
-# Check whether the backend is running.
+# -----------------------------
+# New request models
+# -----------------------------
+
+class SkewMetricsRequest(BaseModel):
+    options_data: list[dict[str, float]]
+
+
+class SmileDynamicsRequest(BaseModel):
+    options_data: list[dict[str, float]]
+    old_spot: float
+    new_spot: float
+    risk_free_rate: float = 0.0
+    dividend_yield: float = 0.0
+    option_type: str = "call"
+    method: str = "sticky_strike"
+
+
+class SkewStrategyRequest(BaseModel):
+    data: list[dict[str, float]]
+    metric_column: str = "risk_reversal"
+    return_column: str = "forward_return"
+    lookback: int = 60
+    entry_zscore: float = 1.0
+    transaction_cost_bps: float = 5.0
+
+
+class RegimeRequest(BaseModel):
+    data: list[dict[str, float]]
+    volatility_column: str = "realized_volatility"
+    skew_column: str = "skew_slope"
+    volatility_quantile: float = 0.75
+    skew_quantile: float = 0.75
+
+
+# -----------------------------
+# Health check
+# -----------------------------
+
 @app.get("/api/health")
 def health_check():
     return {
@@ -86,7 +142,10 @@ def health_check():
     }
 
 
-# Calculate and return the implied volatility surface.
+# -----------------------------
+# Existing endpoints
+# -----------------------------
+
 @app.post("/api/volatility-surface")
 def get_volatility_surface(request: SurfaceRequest):
 
@@ -117,7 +176,6 @@ def get_volatility_surface(request: SurfaceRequest):
         )
 
 
-# Calibrate volatility using the selected option model.
 @app.post("/api/calibrate")
 def get_calibrated_volatility(request: CalibrationRequest):
 
@@ -153,7 +211,6 @@ def get_calibrated_volatility(request: CalibrationRequest):
         )
 
 
-# Extract the risk-neutral implied distribution.
 @app.post("/api/implied-distribution")
 def get_implied_distribution(request: DistributionRequest):
 
@@ -170,7 +227,9 @@ def get_implied_distribution(request: DistributionRequest):
         return {
             "strike": distribution["strike"].tolist(),
             "call_price": distribution["call_price"].tolist(),
-            "probability_density": distribution["probability_density"].tolist()
+            "probability_density": distribution[
+                "probability_density"
+            ].tolist()
         }
 
     except ValueError as error:
@@ -180,7 +239,6 @@ def get_implied_distribution(request: DistributionRequest):
         )
 
 
-# Calculate local volatility using the Dupire formula.
 @app.post("/api/local-volatility")
 def get_local_volatility(request: LocalVolatilityRequest):
 
@@ -204,13 +262,11 @@ def get_local_volatility(request: LocalVolatilityRequest):
                 "Data must contain strike, maturity, and implied_volatility."
             )
 
-        # Build the implied volatility surface.
         volatility_surface = build_volatility_surface(
             options_data,
             request.spot_price
         )
 
-        # Calculate local volatility.
         local_volatility = calculate_local_volatility(
             volatility_surface=volatility_surface,
             spot_price=request.spot_price,
@@ -218,7 +274,6 @@ def get_local_volatility(request: LocalVolatilityRequest):
             dividend_yield=request.dividend_yield
         )
 
-        # Replace missing values with None for valid JSON output.
         clean_volatility = local_volatility.astype(object).where(
             pd.notna(local_volatility),
             None
@@ -237,6 +292,131 @@ def get_local_volatility(request: LocalVolatilityRequest):
         )
 
 
+# -----------------------------
+# New skew analysis endpoints
+# -----------------------------
+
+# Calculate risk reversal, butterfly and skew slope.
+@app.post("/api/skew-metrics")
+def get_skew_metrics(request: SkewMetricsRequest):
+
+    try:
+        options_data = pd.DataFrame(request.options_data)
+
+        metrics = calculate_skew_metrics(options_data)
+
+        return {
+            "metrics": dataframe_to_records(metrics)
+        }
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+
+# Compare sticky-strike and sticky-delta smile behaviour.
+@app.post("/api/smile-dynamics")
+def get_smile_dynamics(request: SmileDynamicsRequest):
+
+    try:
+        options_data = pd.DataFrame(request.options_data)
+
+        dynamics = calculate_smile_dynamics(
+            options_data=options_data,
+            old_spot=request.old_spot,
+            new_spot=request.new_spot,
+            risk_free_rate=request.risk_free_rate,
+            dividend_yield=request.dividend_yield,
+            option_type=request.option_type,
+            method=request.method
+        )
+
+        return {
+            "method": request.method,
+            "dynamics": dataframe_to_records(dynamics)
+        }
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+
+# Generate skew signals and evaluate a simple strategy.
+@app.post("/api/skew-strategy")
+def get_skew_strategy(request: SkewStrategyRequest):
+
+    try:
+        data = pd.DataFrame(request.data)
+
+        if request.return_column not in data.columns:
+            raise ValueError(
+                f"Return column '{request.return_column}' is missing."
+            )
+
+        signals = generate_skew_signals(
+            data=data,
+            metric_column=request.metric_column,
+            lookback=request.lookback,
+            entry_zscore=request.entry_zscore
+        )
+
+        backtest = backtest_skew_strategy(
+            data=signals,
+            return_column=request.return_column,
+            transaction_cost_bps=request.transaction_cost_bps
+        )
+
+        performance = calculate_strategy_performance(backtest)
+
+        return {
+            "strategy": dataframe_to_records(backtest),
+            "performance": performance
+        }
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+
+# Classify market regimes and summarize their frequency.
+@app.post("/api/regimes")
+def get_market_regimes(request: RegimeRequest):
+
+    try:
+        data = pd.DataFrame(request.data)
+
+        regimes = classify_market_regimes(
+            data=data,
+            volatility_column=request.volatility_column,
+            skew_column=request.skew_column,
+            volatility_quantile=request.volatility_quantile,
+            skew_quantile=request.skew_quantile
+        )
+
+        summary = summarize_regimes(regimes)
+
+        return {
+            "regimes": dataframe_to_records(regimes),
+            "summary": dataframe_to_records(summary)
+        }
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+
+# -----------------------------
+# Pricing demonstration
+# -----------------------------
+
 def run_pricing_demo():
     """
     Run a basic demonstration of the pricing models.
@@ -248,7 +428,6 @@ def run_pricing_demo():
     volatility = 0.20
     time_to_maturity = 1.0
 
-    # Generate simulated GBM price paths.
     price_paths = simulate_gbm_paths(
         initial_price,
         risk_free_rate,
@@ -259,7 +438,6 @@ def run_pricing_demo():
         seed=42
     )
 
-    # Price the three exotic options.
     asian_price = price_asian_option(
         price_paths,
         strike,
@@ -285,7 +463,6 @@ def run_pricing_demo():
         "down-and-out"
     )
 
-    # Run the Heston model.
     heston_prices, heston_variances = simulate_heston_paths(
         initial_price,
         0.04,

@@ -2,55 +2,82 @@
 
 ### Exotic Derivatives Pricing & Volatility Analysis Platform
 
-Skew Sculptor Studio is a quantitative finance application for exploring exotic option pricing, numerical methods, and volatility modelling.
+Skew Sculptor Studio is a quantitative finance application for exploring exotic derivatives pricing, numerical methods, and implied volatility modelling.
 
-The platform combines Python-based pricing models and numerical techniques with a React dashboard for visualising volatility surfaces, volatility smiles, calibration results, and risk-neutral implied distributions.
+The platform combines Python-based quantitative models and numerical techniques with a React dashboard to examine option pricing, volatility surfaces, volatility smiles, skew behaviour, and risk-neutral distributions.
+
+It also includes analytical tools for volatility smile dynamics, skew measurement, strategy backtesting, and market regime classification.
+
+---
 
 ## Key Features
 
-### Exotic Derivatives Pricing
+### 1. Exotic Derivatives Pricing
 
-- **Asian Options:** Monte Carlo pricing using arithmetic average-based payoffs.
+- **Asian Options:** Monte Carlo pricing using arithmetic-average-based payoffs.
 - **Lookback Options:** Floating-strike lookback option pricing.
 - **Barrier Options:** Knock-out barrier option pricing with discrete path monitoring.
+- **Finite Difference Pricing:** Crank–Nicolson numerical method for barrier option valuation.
 
-### Numerical Methods
+### 2. Numerical Methods
 
 - Geometric Brownian Motion (GBM) path simulation.
+- Monte Carlo simulation for option valuation.
 - Crank–Nicolson finite difference method.
-- Numerical calculation of option Greeks.
+- Numerical estimation of option Greeks.
 - Brent root-finding method for volatility calibration.
 
-### Volatility Modelling
+### 3. Volatility Modelling
 
 - Implied volatility surface interpolation.
-- Volatility smile analysis and visualisation.
-- Risk-neutral implied distribution estimation using the Breeden–Litzenberger approach.
+- Volatility smile analysis.
+- Breeden–Litzenberger risk-neutral implied distribution estimation.
 - Dupire local volatility estimation.
 - SABR implied volatility approximation.
 - Heston stochastic volatility simulation.
 
-### Interactive Dashboard
+### 4. Volatility Skew Analytics
 
-The React dashboard provides four main analytical components:
+- 25-delta call and put implied volatility measurements.
+- Risk reversal (RR) calculation.
+- Butterfly (BF) calculation.
+- Skew slope measurement.
+- Sticky Strike and Sticky Delta smile adjustment methods.
+- Historical skew signal generation.
+- Strategy backtesting with transaction-cost assumptions.
+- Volatility and skew-based market regime classification.
+
+### 5. Interactive Dashboard
+
+The React-based dashboard provides eight analytical components:
 
 | Component | Description |
 |---|---|
-| Volatility Surface Viewer | Visualises implied and local volatility surfaces |
-| Volatility Smile Chart | Displays implied volatility across strike prices |
-| Calibration Panel | Estimates model parameters against a target option price |
-| Implied Distribution Chart | Visualises an estimated risk-neutral distribution |
+| Volatility Surface Viewer | Displays implied and local volatility surface data |
+| Volatility Smile Chart | Visualises implied volatility across strike prices |
+| Calibration Panel | Estimates volatility parameters against a target option price |
+| Implied Distribution Chart | Displays estimated risk-neutral distributions |
+| Skew Metrics | Calculates risk reversal, butterfly, and skew slope |
+| Smile Dynamics | Compares Sticky Strike and Sticky Delta assumptions |
+| Skew Trading Strategy | Generates skew signals and evaluates historical strategy returns |
+| Regime Analysis | Classifies observations using volatility and skew thresholds |
+
+---
 
 ## Technology Stack
 
 | Area | Technologies |
 |---|---|
-| Programming | Python, JavaScript |
+| Programming Languages | Python, JavaScript |
 | Numerical Computing | NumPy, Pandas, SciPy |
+| Quantitative Finance | QuantLib |
 | Backend | FastAPI, Uvicorn |
-| Frontend | React, Vite, Recharts, CSS |
+| Frontend | React, Vite |
+| Visualisation | Recharts, Matplotlib, Plotly |
 | Testing | Pytest, Pytest-Cov |
-| Research | Jupyter Notebook, Matplotlib, Plotly |
+| Research Environment | Jupyter Notebook, IPykernel |
+
+---
 
 ## Project Structure
 
@@ -70,6 +97,10 @@ skew-sculptor-studio/
 │   ├── local_volatility.py
 │   ├── sabr_model.py
 │   ├── heston_model.py
+│   ├── skew_metrics.py
+│   ├── smile_dynamics.py
+│   ├── skew_strategy.py
+│   ├── regime_classifier.py
 │   └── main.py
 │
 ├── frontend/
@@ -78,23 +109,28 @@ skew-sculptor-studio/
 │   │   │   ├── SurfaceViewer.jsx
 │   │   │   ├── SmileChart.jsx
 │   │   │   ├── CalibrationPanel.jsx
-│   │   │   └── DistributionChart.jsx
+│   │   │   ├── DistributionChart.jsx
+│   │   │   ├── SkewMetrics.jsx
+│   │   │   ├── SmileDynamics.jsx
+│   │   │   ├── SkewStrategy.jsx
+│   │   │   └── RegimeAnalysis.jsx
 │   │   ├── App.jsx
 │   │   └── styles.css
 │   ├── package.json
 │   └── index.html
 │
-├── data/
-├── research/
 ├── documentation/
 │   ├── model_notes.md
 │   └── API.md
 │
 ├── tests/
+│
 ├── requirements.txt
 ├── README.md
 └── .gitignore
 ```
+
+---
 
 ## Installation
 
@@ -111,7 +147,7 @@ git clone https://github.com/swayam1609/skew-sculptor-studio.git
 cd skew-sculptor-studio
 ```
 
-### 2. Create and activate a virtual environment
+### 2. Create and activate a Python virtual environment
 
 On Windows PowerShell:
 
@@ -122,35 +158,39 @@ py -3.11 -m venv .venv
 
 ### 3. Install backend dependencies
 
+From the project root:
+
 ```bash
 pip install -r requirements.txt
 ```
 
 ### 4. Install frontend dependencies
 
-```bash
+```powershell
 cd frontend
 npm install
 cd ..
 ```
 
+---
+
 ## Running the Application
 
-The backend and frontend should be started in separate terminals.
+The backend and frontend must run in separate terminals.
 
 ### Backend
 
 From the project root:
 
-```bash
+```powershell
 python -m uvicorn backend.main:app --reload
 ```
 
-The backend will be available at:
+The FastAPI backend runs at:
 
 `http://127.0.0.1:8000`
 
-Interactive API documentation:
+Interactive API documentation is available at:
 
 `http://127.0.0.1:8000/docs`
 
@@ -158,16 +198,20 @@ Interactive API documentation:
 
 Open a second terminal:
 
-```bash
+```powershell
 cd frontend
 npm run dev
 ```
 
-Open the local development URL provided by Vite. The default address is:
+Open the local development URL provided by Vite. By default:
 
 `http://localhost:5173`
 
+---
+
 ## API Endpoints
+
+The application exposes the following REST API endpoints:
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -176,8 +220,17 @@ Open the local development URL provided by Vite. The default address is:
 | POST | `/api/calibrate` | Calibrate option model volatility |
 | POST | `/api/implied-distribution` | Estimate risk-neutral distribution |
 | POST | `/api/local-volatility` | Calculate local volatility |
+| POST | `/api/skew-metrics` | Calculate volatility skew metrics |
+| POST | `/api/smile-dynamics` | Evaluate volatility smile adjustment methods |
+| POST | `/api/skew-strategy` | Generate skew signals and backtest a strategy |
+| POST | `/api/regimes` | Classify market regimes |
 
-For request parameters and usage details, refer to the interactive Swagger documentation at `/docs` or `documentation/API.md`.
+For request parameters, response formats, and usage details, refer to:
+
+- Interactive Swagger documentation: `/docs`
+- [API Documentation](documentation/API.md)
+
+---
 
 ## Testing
 
@@ -185,59 +238,89 @@ The backend test suite uses Pytest.
 
 Run all tests from the project root:
 
-```bash
+```powershell
+python -m pytest tests/ -v
+```
+
+To generate a coverage report:
+
+```powershell
 python -m pytest tests/ --cov=backend --cov-report=term-missing
 ```
 
-**Latest recorded test results:**
+**Latest recorded full test run:**
 
-- 176 tests passed.
-- 99% overall backend test coverage.
+- 252 tests passed.
+- No test failures.
+- One non-blocking deprecation warning.
 
-These figures represent the recorded development test run.
+The results represent the recorded development test run. Re-run the suite to verify the current repository state.
+
+---
 
 ## Production Build
 
-To create a production build of the frontend:
+To generate an optimised frontend production build:
 
-```bash
+```powershell
 cd frontend
 npm run build
 ```
 
-The generated production files are placed in:
+The generated files are placed in:
 
 ```text
 frontend/dist/
 ```
 
+---
+
 ## Model Assumptions and Limitations
 
-The models use numerical approximations and simplifying assumptions. Their outputs should be interpreted accordingly.
+The application uses numerical approximations and simplifying assumptions. Results should be interpreted within the limitations of the implemented models.
 
-- GBM assumes constant drift and volatility.
-- Monte Carlo estimates depend on the number of simulated paths and time steps.
-- Barrier option Monte Carlo pricing uses discrete path monitoring.
-- Finite difference results depend on grid resolution and numerical stability.
-- Numerical differentiation can introduce approximation errors.
-- Volatility surface interpolation does not guarantee static arbitrage-free results.
-- Implied distribution and local volatility estimates require careful numerical validation.
-- SABR and Heston implementations use model-specific assumptions and approximations.
+- **Geometric Brownian Motion:** Assumes constant drift and volatility.
+- **Monte Carlo Simulation:** Estimates depend on the number of simulated paths and time steps.
+- **Barrier Options:** Monte Carlo implementation uses discrete path monitoring.
+- **Finite Difference Method:** Numerical accuracy depends on grid resolution and stability.
+- **Greeks:** Finite-difference estimates are sensitive to numerical step sizes.
+- **Volatility Surface:** Interpolation does not guarantee static arbitrage-free results.
+- **Implied Distribution:** Numerical second differentiation can introduce estimation errors.
+- **Local Volatility:** Dupire estimates are sensitive to the quality and smoothness of the input volatility surface.
+- **SABR:** Uses an approximate implied volatility formulation.
+- **Heston:** Simulation uses a numerical discretisation of stochastic variance dynamics.
+- **Smile Dynamics:** Sticky Strike and Sticky Delta are simplified assumptions for analysing volatility smile adjustments.
+- **Skew Strategy:** Backtesting uses supplied return observations and transaction-cost assumptions; it is not a complete option-leg execution or market-impact simulation.
+- **Regime Classification:** Uses historical volatility and skew thresholds rather than a predictive machine-learning model.
 
-The application is intended for educational, analytical, and derivatives-modelling purposes. Its outputs are not guaranteed market prices or investment recommendations.
+The dashboard includes demonstration datasets. Its outputs should not be interpreted as guaranteed market prices, live trading signals, or investment recommendations.
+
+---
 
 ## Documentation
 
-Additional technical documentation is available in the `documentation/` directory:
+Technical documentation is available in the `documentation/` directory:
 
-- **[Model Notes](documentation/model_notes.md):** Mathematical models, numerical methods, assumptions, and limitations.
-- **[API Documentation](documentation/API.md):** Backend endpoints and API usage.
+- [Model Notes](documentation/model_notes.md) — Mathematical models, numerical methods, assumptions, and limitations.
+- [API Documentation](documentation/API.md) — Backend endpoints and API usage.
+
+---
 
 ## Project Status
 
-The platform includes the core exotic option pricing models, numerical methods, volatility modelling modules, FastAPI backend, automated tests, and React-based analytical dashboard.
+Skew Sculptor Studio includes:
 
-The implementation is designed as a modular foundation for further experimentation with derivatives pricing and volatility analysis.
+- Exotic option pricing models.
+- Monte Carlo and finite difference numerical methods.
+- Option Greeks and volatility calibration.
+- Implied and local volatility modelling.
+- SABR and Heston model implementations.
+- Volatility skew and smile analytics.
+- Strategy backtesting and regime classification.
+- FastAPI backend with automated tests.
+- React-based interactive analytical dashboard.
+
+The project provides a modular foundation for quantitative derivatives modelling, volatility analysis, and further experimentation.
 
 ---
 

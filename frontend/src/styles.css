@@ -261,3 +261,106 @@ button:disabled {
         grid-template-columns: 1fr;
     }
 }
+
+/* Additional styling for skew analysis components */
+
+.chart-section table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0;
+    color: #cbd5e1;
+    font-size: 14px;
+    overflow-x: auto;
+}
+
+.chart-section th {
+    background: #334155;
+    color: #38bdf8;
+    font-weight: 600;
+}
+
+.chart-section th,
+.chart-section td {
+    border: 1px solid #475569;
+    padding: 11px;
+    text-align: center;
+}
+
+.chart-section tbody tr:nth-child(even) {
+    background: #263449;
+}
+
+.chart-section input,
+.chart-section select {
+    padding: 10px;
+    margin: 8px 8px 12px 0;
+    color: #f1f5f9;
+    background: #0f172a;
+    border: 1px solid #475569;
+    border-radius: 6px;
+}
+
+.chart-section label {
+    color: #cbd5e1;
+    margin-right: 12px;
+}
+
+.chart-section button {
+    margin: 10px 0;
+}
+
+.chart-note {
+    margin-top: 18px;
+    color: #94a3b8;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.regime-results {
+    margin-top: 24px;
+}
+
+.regime-results h3 {
+    color: #38bdf8;
+    margin-top: 24px;
+}
+
+.regime-observations {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.regime-observation {
+    padding: 12px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+}
+
+.regime-observation span {
+    color: #94a3b8;
+}
+
+.regime-observation strong {
+    color: #38bdf8;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+    .chart-section table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+
+    .regime-observations {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

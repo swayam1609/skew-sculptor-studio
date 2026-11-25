@@ -6,6 +6,10 @@ import SmileChart from "./components/SmileChart";
 import CalibrationPanel from "./components/CalibrationPanel";
 import DistributionChart from "./components/DistributionChart";
 
+import SkewMetrics from "./components/SkewMetrics";
+import SmileDynamics from "./components/SmileDynamics";
+import SkewStrategy from "./components/SkewStrategy";
+import RegimeAnalysis from "./components/RegimeAnalysis";
 
 function App() {
     return (
@@ -35,6 +39,14 @@ function App() {
                 <CalibrationPanel />
 
                 <DistributionChart />
+
+                <SkewMetrics />
+
+                <SmileDynamics />
+
+                <SkewStrategy />
+
+                <RegimeAnalysis />
 
             </main>
 
